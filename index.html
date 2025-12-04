@@ -1,0 +1,413 @@
+E Bilguundalai, [12/4/2025 12:40 PM]
+<!DOCTYPE html>
+<html lang="mn">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>baraa</title>
+    <style>
+      body {
+        font-family: Arial, Helvetica, sans-serif;
+        margin: 0;
+        padding: 0;
+      }
+      header {
+        background: #222;
+        color: #fff;
+        padding: 12px 20px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      header a {
+        color: #fff;
+        text-decoration: none;
+        margin-right: 12px;
+      }
+      .container {
+        padding: 20px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+        gap: 16px;
+      }
+      .card {
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 12px;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+      }
+      .card img {
+        width: 100%;
+        height: 140px;
+        object-fit: cover;
+        border-radius: 6px;
+      }
+      .btn {
+        display: inline-block;
+        padding: 8px 12px;
+        margin-top: 8px;
+        border-radius: 6px;
+        border: none;
+        cursor: pointer;
+        background: #1976d2;
+        color: #fff;
+      }
+      .btn.secondary {
+        background: #555;
+      }
+      .cart-panel {
+        position: fixed;
+        right: 20px;
+        top: 70px;
+        width: 320px;
+        max-height: 70vh;
+        overflow: auto;
+        background: #fff;
+        border: 1px solid #ccc;
+        padding: 12px;
+        border-radius: 8px;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+        display: none;
+        z-index: 1000;
+      }
+      .cart-item {
+        border-bottom: 1px solid #eee;
+        padding: 8px 0;
+      }
+      .badge {
+        background: #ff5252;
+        color: #fff;
+        padding: 4px 8px;
+        border-radius: 12px;
+        margin-left: 8px;
+        font-weight: 700;
+      }
+      /* modal */
+      .modal-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(0, 0, 0, 0.5);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 2000;
+      }
+      .modal {
+        background: #fff;
+        width: 90%;
+        max-width: 720px;
+        border-radius: 8px;
+        padding: 20px;
+        max-height: 85vh;
+        overflow: auto;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <a href="#" id="homeLink"><strong>Products</strong></a>
+      </div>
+      <div>
+        <button id="toggleCartBtn" class="btn secondary">
+          Cart <span id="cartCount" class="badge">0</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="container">
+      <h1>Барааны жагсаалт</h1>
+      <div id="productsGrid" class="grid"></div>
+    </div>
+
+    <div id="cartPanel" class="cart-panel">
+      <h3>Таны сагс</h3>
+      <div id="cartItems"></div>
+      <div style="margin-top: 12px">
+        <strong>Нийт: $<span id="cartTotal">0</span></strong>
+      </div>
+    </div>
+
+    <div id="modalBackdrop" class="modal-backdrop">
+      <div class="modal" id="productModal">
+        <button id="closeModal" class="btn secondary" style="float: right">
+          Хаах
+        </button>
+        <div id="modalContent"></div>
+      </div>
+    </div>
+    <div class="simple-pager" id="simplePager">
+      <a href="./index.html" class="page-link" data-page="1">1</a>
+      <a href="./index2.html" class="page-link" data-page="2">2</a>
+    </div>
+
+    <style>
+      .simple-pager {
+        position: fixed;
+        left: 50%;
+        transform: translateX(-50%);
+        bottom: 14px;
+        background: rgba(255, 255, 255, 0.95);
+        padding: 6px 10px;
+        border-radius: 20px;
+        box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+        z-index: 999;
+        font-family: Arial, sans-serif;
+        display: flex;
+        gap: 8px;
+        align-items: center;
+      }
+      .simple-pager .page-link {
+        display: inline-block;
+        width: 34px;
+        height: 34px;
+        line-height: 34px;
+        text-align: center;
+        border-radius: 50%;
+        text-decoration: none;
+        color: #333;
+        background: transparent;
+        border: 1px solid transparent;
+        font-weight: 600;
+        transition: 0.15s;
+      }
+      .simple-pager .page-link:hover {
+        transform: translateY(-2px);
+        background: #f3f6fb;
+      }
+      .simple-pager .page-link.active {
+        background: #1976d2;
+        color: #fff;
+        box-shadow: 0 6px 12px rgba(25, 118, 210, 0.18);
+        border-color: rgba(0, 0, 0, 0.04);
+      }
+      @media (max-width: 420px) {
+        .simple-pager {
+          bottom: 10px;
+          padding: 6px;
+        }
+        .simple-pager .page-link {
+          width: 30px;
+          height: 30px;
+          line-height: 30px;
+        }
+      }
+    </style>
+
+    <script>
+      (function () {
+        try {
+          const links = document.querySelectorAll(".simple-pager .page-link");
+          const path =
+            (location.pathname || "").split("/").pop() || "index.html";
+          links.forEach((a) => {
+            const href = a.getAttribute("href") || "";
+            const name = href.split("/").pop();
+            if (name === path) a.classList.add("active");
+          });
+        } catch (e) {}
+      })();
+    </script>
+
+    <script>
+      const API = "https://dummyjson.com/products";
+      const productsGrid = document.getElementById("productsGrid");
+      const modalBackdrop = document.getElementById("modalBackdrop");
+      const modalContent = document.getElementById("modalContent");
+      const closeModal = document.getElementById("closeModal");
+      const toggleCartBtn = document.getElementById("toggleCartBtn");
+      const cartPanel = document.getElementById("cartPanel");
+      const cartItemsEl = document.getElementById("cartItems");
+      const cartCountEl = document.getElementById("cartCount");
+      const cartTotalEl = document.getElementById("cartTotal");
+
+      let PRODUCTS = [];
+      let cart = JSON.parse(localStorage.getItem("cart_v1") || "[]");
+
+      function saveCart() {
+        localStorage.setItem("cart_v1", JSON.stringify(cart));
+        renderCart();
+      }
+
+      function renderProducts() {
+        productsGrid.innerHTML = "";
+        PRODUCTS.forEach((p) => {
+          const div = document.createElement("div");
+          div.className = "card";
+          div.innerHTML = `
+        <img src="${p.thumbnail}" alt="${escapeHtml(p.title)}" />
+        <h3>${escapeHtml(p.title)}</h3>
+        <p style="margin:4px 0;"><strong>$${p.price}</strong></p>
+        <div>
+          <button class="btn" data-id="${
+            p.id
+          }" data-action="detail">Дэлгэрэнгүй</button>
+          <button class="btn secondary" data-id="${
+            p.id
+          }" data-action="add">Сагсанд нэмэх</button>
+        </div>
+      `;
+
+          productsGrid.appendChild(div);
+        });
+      }
+
+      function showDetail(id) {
+        const p = PRODUCTS.find((x) => x.id == id);
+        if (!p) return;
+        modalContent.innerHTML = `
+      <h2>${escapeHtml(p.title)}</h2>
+      <img src="${p.thumbnail}" alt="${escapeHtml(
+          p.title
+        )}" style="width:100%;max-height:320px;object-fit:cover;border-radius:6px" />
+      <p style="margin-top:12px">${escapeHtml(p.description)}</p>
+      <p><strong>Үнэ:</strong> $${p.price}</p>
+      <div style="margin-top:10px;">
+        <button class="btn" id="modalAddBtn">Сагсанд нэмэх</button>
+      </div>
+    `;
+        document.getElementById("modalAddBtn").onclick = () => {
+          addToCart(p.id);
+          hideModal();
+        };
+        modalBackdrop.style.display = "flex";
+      }
+
+      function hideModal() {
+        modalBackdrop.style.display = "none";
+      }
+
+      function addToCart(id) {
+        const p = PRODUCTS.find((x) => x.id == id);
+        if (!p) return;
+
+        const exists = cart.find((item) => item.id == id);
+        if (exists) {
+          exists.qty += 1;
+        } else {
+          cart.push({
+            id: p.id,
+            title: p.title,
+            price: p.price,
+            thumbnail: p.thumbnail,
+            qty: 1,
+          });
+        }
+        saveCart();
+      }
+
+      function removeFromCart(id) {
+        cart = cart.filter((item) => item.id != id);
+        saveCart();
+      }
+
+      function changeQty(id, delta) {
+        const it = cart.find((i) => i.id == id);
+        if (!it) return;
+        it.qty += delta;
+        if (it.qty <= 0) removeFromCart(id);
+        else saveCart();
+      }
+
+      function renderCart() {
+        cartItemsEl.innerHTML = "";
+        if (cart.length === 0) {
+          cartItemsEl.innerHTML = "<p>Сагс хоосон байна.</p>";
+          cartCountEl.textContent = "0";
+          cartTotalEl.textContent = "0";
+          return;
+        }
+        let total = 0;
+        cart.forEach((item) => {
+          total += item.price * item.qty;
+          const d = document.createElement("div");
+          d.className = "cart-item";
+          d.innerHTML = `
+        <div style="display:flex; gap:8px; align-items:center;">
+          <img src="${
+            item.thumbnail
+          }" style="width:64px; height:48px; object-fit:cover; border-radius:6px" />
+          <div style="flex:1;">
+            <strong>${escapeHtml(item.title)}</strong>
+            <div>Үнэ: $${item.price} &nbsp; Qty: ${item.qty}</div>
+            <div style="margin-top:6px;">
+              <button class="btn" data-action="inc" data-id="${
+                item.id
+              }">+</button>
+              <button class="btn secondary" data-action="dec" data-id="${
+                item.id
+              }">-</button>
+              <button class="btn secondary" data-action="remove" data-id="${
+                item.id
+              }">Устгах</button>
+            </div>
+          </div>
+        </div>
+      `;
+          cartItemsEl.appendChild(d);
+        });
+        cartCountEl.textContent = cart.reduce((s, i) => s + i.qty, 0);
+        cartTotalEl.textContent = total.toFixed(2);
+      }
+
+      fetch(API)
+        .then((r) => r.json())
+        .then((data) => {
+          PRODUCTS = data.products || [];
+          renderProducts();
+          renderCart();
+        })
+        .catch((err) => {
+          productsGrid.innerHTML =
+            "<p>Алдаа гарлаа: өгөгдөл татаж чадсангүй.</p>";
+          console.error(err);
+        });
+
+      productsGrid.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        if (action === "detail") showDetail(id);
+        if (action === "add") addToCart(id);
+      });
+
+      toggleCartBtn.addEventListener("click", () => {
+        cartPanel.style.display =
+          cartPanel.style.display === "block" ? "none" : "block";
+      });
+
+      cartItemsEl.addEventListener("click", (e) => {
+        const btn = e.target.closest("button");
+        if (!btn) return;
+        const id = btn.dataset.id;
+        const action = btn.dataset.action;
+        if (action === "inc") changeQty(id, 1);
+        if (action === "dec") changeQty(id, -1);
+        if (action === "remove") removeFromCart(id);
+      });
+
+      closeModal.addEventListener("click", hideModal);
+      modalBackdrop.addEventListener("click", (e) => {
+        if (e.target === modalBackdrop) hideModal();
+      });
+
+      function escapeHtml(text) {
+        return String(text || "").replace(/[&<>"']/g, function (m) {
+          return {
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;",
+          }[m];
+        });
+      }
+
+      document.addEventListener("DOMContentLoaded", renderCart);
+    </script>
+  </body>
+</html>
